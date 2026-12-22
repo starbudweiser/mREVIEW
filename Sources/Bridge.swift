@@ -10,10 +10,10 @@ struct BridgeAnnotation: Codable {
     var replies: [BridgeReply]
 }
 struct BridgeReply: Codable { var author: String; var text: String }
-struct BridgeVersion: Codable { var id: UUID; var number: Int; var date: Date }
+struct BridgeVersion: Codable { var id: UUID; var number: Int; var date: Date; var state: String? }
 struct BridgeCurrent: Codable { var projectID: UUID; var versionID: UUID; var name: String; var number: Int }
 struct BridgeSubmission: Codable { var seq: Int; var versionID: UUID; var projectName: String; var versionNumber: Int; var lamport: Int; var count: Int; var date: Date }
-struct BridgeProject: Codable { var id: UUID; var name: String; var client: String; var kind: String; var versions: [BridgeVersion] }
+struct BridgeProject: Codable { var id: UUID; var name: String; var client: String; var kind: String; var versions: [BridgeVersion]; var folder: String?; var archived: Bool? }
 
 /// Ce que le pont lit et modifie ; implémenté par l'appli (sur le fil principal).
 protocol BridgeBackend: AnyObject {

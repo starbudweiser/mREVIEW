@@ -28,7 +28,11 @@ enum DemoData {
         let p2 = Project(id: UUID(), name: D("Spot 30 s", "30 s spot"), client: "Boutique Aurore", kind: .video, versions: [ProjectVersion(id: UUID(), number: 3, path: "", proxyPath: nil, date: Date())], created: Date())
         let p3 = Project(id: UUID(), name: "Catalogue", client: "Boutique Aurore", kind: .pdf, versions: [ProjectVersion(id: UUID(), number: 2, path: "", proxyPath: nil, date: Date())], created: Date())
         let p4 = Project(id: UUID(), name: "Logo", client: "Maison Verne", kind: .design, versions: [ProjectVersion(id: UUID(), number: 1, path: "", proxyPath: nil, date: Date())], created: Date())
-        model.store.projects = [p, p2, p3, p4]
+        let campaign = Folder(id: UUID(), name: D("Campagne d'été", "Summer campaign"), client: "Boutique Aurore")
+        let old = Folder(id: UUID(), name: D("Soldes d'hiver", "Winter sale"), client: "Boutique Aurore", archived: true)
+        let inCampaign = [p, p2, p3].map { var d = $0; d.folderID = campaign.id; return d }
+        model.store.folders = [campaign, old]
+        model.store.projects = inCampaign + [p4]
         if ProcessInfo.processInfo.environment["MREVIEW_DEMO_SELECT"] == "spot" { model.selectedProjectID = p2.id; model.selectedVersionID = p2.versions[0].id }
         else { model.selectedProjectID = p.id; model.selectedVersionID = v2.id }
 
@@ -48,5 +52,7 @@ enum DemoData {
         let sa3 = Annotation(id: UUID(), versionID: spot, author: marie, kind: .pin, x: 0.3, y: 0.6, w: 0, h: 0, time: 9.0, page: nil, text: D("Fondu à revoir", "Fade needs another pass"), status: .resolved, deleted: false, lamport: 7, created: Date())
         model.store.receive([op(1, 1, .annotation, a1), op(2, 3, .annotation, a2), op(3, 4, .annotation, a3), op(4, 5, .annotation, sa1), op(5, 6, .annotation, sa2), op(6, 7, .annotation, sa3)])
         model.store.addMessage(versionID: v2.id, annotationID: a1.id, text: m1.text)
+        model.store.addMessage(versionID: p3.versions[0].id, text: L.t("state.approved"), as: marie, verdict: .approved)
+        model.store.addMessage(versionID: p4.versions[0].id, text: L.t("state.rejected"), as: marie, verdict: .rejected)
     }
 }

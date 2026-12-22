@@ -30,7 +30,7 @@ struct FileOffer: Codable, Equatable {
     var isValid: Bool { chunkSize == SessionEngine.chunkSize && size > 0 && size <= 50_000_000_000 && sha256.count == 64 && !name.isEmpty }
 }
 struct VersionInfo: Codable, Equatable { var id: UUID; var number: Int; var date: Date; var file: FileOffer? }
-struct ProjectInfo: Codable, Equatable { var id: UUID; var name: String; var client: String; var kind: MediaKind; var versions: [VersionInfo] }
+struct ProjectInfo: Codable, Equatable { var id: UUID; var name: String; var client: String; var kind: MediaKind; var versions: [VersionInfo]; var folderID: UUID?; var folder: String? }
 struct FileRequest: Codable { var versionID: UUID; var fromChunk: Int }
 
 struct Hello: Codable {

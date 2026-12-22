@@ -11,6 +11,7 @@ final class ReviewStore: ObservableObject {
     @Published private(set) var annotations: [UUID: Annotation] = [:]
     @Published private(set) var messages: [UUID: ChatMessage] = [:]
     @Published var projects: [Project] = []
+    @Published var folders: [Folder] = []
     private var born: [UUID: Int] = [:]      // horloge logique à la création de chaque annotation
     private var clock = 0
     private var seq = 0
@@ -34,6 +35,7 @@ final class ReviewStore: ObservableObject {
         author = Author(id: id, name: authorName, colorIndex: ReviewStore.colorIndex(id))
         for op in journal.all() { clock = max(clock, op.lamport); if op.author == id { seq = max(seq, op.seq) }; apply(op) }
         if let d = try? Data(contentsOf: dir.appendingPathComponent("projects.json")), let p = try? JSON.decoder.decode([Project].self, from: d) { projects = p }
+        if let d = try? Data(contentsOf: dir.appendingPathComponent("folders.json")), let f = try? JSON.decoder.decode([Folder].self, from: d) { folders = f }
     }
 
     /// Couleur d'une personne, la même d'un lancement à l'autre (`hashValue` change à chaque fois).
@@ -63,6 +65,19 @@ final class ReviewStore: ObservableObject {
 
     func saveProjects() {
         if let d = try? JSON.encoder.encode(projects) { try? d.write(to: dir.appendingPathComponent("projects.json"), options: .atomic) }
+        if let d = try? JSON.encoder.encode(folders) { try? d.write(to: dir.appendingPathComponent("folders.json"), options: .atomic) }
+    }
+
+    /// État d'une version : la dernière décision ; sans décision, « reviewé » dès que quelqu'un d'autre que le prestataire a fait un retour.
+    func state(of versionID: UUID, provider: String?) -> ReviewState {
+        let thread = messages.values.filter { $0.versionID == versionID && !$0.deleted }
+        let last = thread.filter { $0.verdict != nil }.max { ($0.lamport, $0.id.uuidString) < ($1.lamport, $1.id.uuidString) }
+        if let v = last?.verdict, v != .toReview { return v }
+        let since = last?.lamport ?? 0
+        func other(_ a: Author) -> Bool { a.id != provider && !a.id.hasPrefix("agent:") }
+        let feedback = thread.contains { $0.verdict == nil && $0.lamport > since && other($0.author) }
+            || annotations.values.contains { $0.versionID == versionID && !$0.deleted && (born[$0.id] ?? $0.lamport) > since && other($0.author) }
+        return feedback ? .reviewed : .toReview
     }
 
     // MARK: Actions locales
@@ -81,8 +96,8 @@ final class ReviewStore: ObservableObject {
     func delete(annotation id: UUID) { if var a = annotations[id] { a.deleted = true; update(a) } }
 
     @discardableResult
-    func addMessage(versionID: UUID, annotationID: UUID? = nil, text: String, as other: Author? = nil) -> ChatMessage {
-        let m = ChatMessage(id: UUID(), versionID: versionID, annotationID: annotationID, author: other ?? author, text: text, deleted: false, lamport: 0, created: Date())
+    func addMessage(versionID: UUID, annotationID: UUID? = nil, text: String, as other: Author? = nil, verdict: ReviewState? = nil) -> ChatMessage {
+        let m = ChatMessage(id: UUID(), versionID: versionID, annotationID: annotationID, author: other ?? author, text: text, deleted: false, lamport: 0, created: Date(), verdict: verdict)
         record(m, kind: .message) { $0.lamport = $1 }
         return messages[m.id] ?? m
     }

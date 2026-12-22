@@ -108,10 +108,11 @@ struct PillButtonStyle: ButtonStyle {
     var action = false      // action d'entrée (ambre) : « Nouveau projet »
     var round = false
     var height: CGFloat = 34
+    var side: CGFloat = 16      // marge intérieure des côtés
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12.5, weight: .medium))
-            .padding(.horizontal, round ? 0 : 16)
+            .padding(.horizontal, round ? 0 : side)
             .frame(width: round ? height : nil, height: height)
             .foregroundStyle(action ? Theme.onAction : prominent ? Color.white : Theme.text)
             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(action ? (configuration.isPressed ? Socle.C.actionPressed : Theme.action) : prominent ? Theme.accent : (configuration.isPressed ? Theme.fill2 : Theme.fill)))

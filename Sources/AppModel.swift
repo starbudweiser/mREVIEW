@@ -48,7 +48,11 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     @Published var inviteWeb = true                       // la feuille d'invitation montre le lien navigateur (sinon le lien de l'app cliente)
     @Published var inviteRemote = true                    // lien navigateur : adresse Internet (sinon réseau local)
     @Published var sessionError: String?
-    private(set) var sharedProjectID: UUID?               // hôte : le seul projet visible du client invité
+    private(set) var sharedProjectID: UUID?               // hôte : document depuis lequel le client a été invité
+    private(set) var sharedFolderID: UUID?                // hôte : projet partagé en entier (nil : ce seul document)
+    /// Nœuds repliés du panneau (« c:client », « f:projet », « v:document ») et archives ouvertes.
+    @Published var collapsed = Set(UserDefaults.standard.stringArray(forKey: "collapsed") ?? []) { didSet { UserDefaults.standard.set(Array(collapsed), forKey: "collapsed") } }
+    @Published var archivesOpen = UserDefaults.standard.bool(forKey: "archivesOpen") { didSet { UserDefaults.standard.set(archivesOpen, forKey: "archivesOpen") } }
     private var preparing = Set<UUID>()
     private var proxyChain: Task<Void, Never>?
     private var proxyDates: [UUID: Date] = [:]
@@ -90,7 +94,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         return BridgeCurrent(projectID: p.id, versionID: v.id, name: p.name, number: v.number)
     }
     func bridgeProjects() -> [BridgeProject] {
-        projects.map { p in BridgeProject(id: p.id, name: p.name, client: p.client, kind: p.kind.rawValue, versions: p.versions.map { BridgeVersion(id: $0.id, number: $0.number, date: $0.date) }) }
+        projects.map { p in BridgeProject(id: p.id, name: p.name, client: p.client, kind: p.kind.rawValue, versions: p.versions.map { BridgeVersion(id: $0.id, number: $0.number, date: $0.date, state: state(of: $0.id).rawValue) }, folder: folder(p.folderID)?.name, archived: isArchived(p)) }
     }
     func bridgeAnnotations(versionID: UUID?, since: Int) -> [BridgeAnnotation] {
         let versions = versionID.map { [$0] } ?? projects.flatMap { $0.versions.map(\.id) }
@@ -211,38 +215,39 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     func updateProject(_ id: UUID, name: String? = nil, client: String? = nil) {
         guard let i = store.projects.firstIndex(where: { $0.id == id }) else { return }
         if let n = name?.trimmingCharacters(in: .whitespaces), !n.isEmpty { store.projects[i].name = n }
-        if let c = client { store.projects[i].client = c.trimmingCharacters(in: .whitespaces) }
-        store.saveProjects(); objectWillChange.send()
+        if let c = client?.trimmingCharacters(in: .whitespaces), c != store.projects[i].client {
+            store.projects[i].client = c; store.projects[i].folderID = nil       // un projet appartient à un seul client
+        }
+        libraryChanged()
     }
     /// Retire un projet de la liste ; le fichier d'origine n'est jamais touché.
     func deleteProject(_ id: UUID) {
-        if id == sharedProjectID { stopSession() }
-        store.projects.removeAll { $0.id == id }; store.saveProjects()
-        if selectedProjectID == id { selectedProjectID = store.projects.first?.id; selectedVersionID = project?.currentVersion?.id }
-        objectWillChange.send()
+        store.projects.removeAll { $0.id == id }
+        if selectedProjectID == id { selectedProjectID = store.projects.first { !isArchived($0) }?.id; selectedVersionID = project?.currentVersion?.id }
+        libraryChanged()
     }
     func deleteVersion(project pid: UUID, version vid: UUID) {
         guard let i = store.projects.firstIndex(where: { $0.id == pid }) else { return }
         if store.projects[i].versions.count <= 1 { deleteProject(pid); return }
         store.projects[i].versions.removeAll { $0.id == vid }; store.saveProjects()
-        if pid == sharedProjectID { session?.announceProjects() }
+        if isShared(pid) { session?.announceProjects() }
         if selectedVersionID == vid { selectedVersionID = store.projects[i].currentVersion?.id }
         objectWillChange.send()
     }
-    var clients: [String] { Array(Set(projects.map(\.client).filter { !$0.isEmpty })).sorted() }
+    var clients: [String] { Array(Set((projects.map(\.client) + store.folders.map(\.client)).filter { !$0.isEmpty })).sorted() }
 
     func addVersion(url: URL) {
         guard var p = project, let i = store.projects.firstIndex(of: p) else { return }
         p.versions.append(ProjectVersion(id: UUID(), number: (p.versions.map(\.number).max() ?? 0) + 1, path: url.path, proxyPath: nil, date: Date()))
         store.projects[i] = p; store.saveProjects(); selectedVersionID = p.versions.last?.id
-        if session?.role == .host, p.id == sharedProjectID { prepareProxies() }
+        if session?.role == .host, isShared(p.id) { prepareProxies() }
     }
 
-    func chooseFile() {
+    func chooseFile(into folder: UUID? = nil) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.movie, .audio, .image, .pdf, .item]
-        panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let u = panel.url { addProject(url: u) }
+        panel.allowsMultipleSelection = true
+        if panel.runModal() == .OK { for u in panel.urls { addProject(url: u); if let folder, let p = selectedProjectID { move(p, to: folder) } } }
     }
 
     // MARK: Session
@@ -250,15 +255,15 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     /// Ouvre la feuille d'invitation ; une session déjà ouverte pour ce projet est gardée (le client connecté n'est pas coupé).
     func invite() {
         guard let p = project, p.versions.contains(where: { !$0.path.isEmpty }) else { sessionError = L.t("invite.noMedia"); return }
-        if session?.role != .host || sharedProjectID != p.id { startHosting() }
+        if session?.role != .host || !isShared(p.id) || p.folderID != sharedFolderID { startHosting() }
         else if remote != .searching, remote.web == nil { restartDiscovery() }
         showInvite = session != nil
     }
 
     func startHosting() {
         stopSession()
-        guard let shared = project?.id else { return }
-        sharedProjectID = shared
+        guard let shared = project, !isArchived(shared) else { return }
+        sharedProjectID = shared.id; sharedFolderID = shared.folderID
         let engine = SessionEngine(role: .host, store: store, invitation: Invitation.new())
         engine.config = network
         engine.restrictToShared = true
@@ -367,8 +372,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
 
     /// Hôte : fabrique les proxys manquants du projet partagé, un à la fois (en arrière-plan), puis les annonce aux clients.
     func prepareProxies() {
-        guard let p = projects.first(where: { $0.id == sharedProjectID }) else { return }
-        for v in p.versions where !v.path.isEmpty && !preparing.contains(v.id) {
+        for p in sharedDocuments { for v in p.versions where !v.path.isEmpty && !preparing.contains(v.id) {
             let modified = (try? URL(fileURLWithPath: v.path).resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
             if hostOffers[v.id] != nil, proxyDates[v.id] == modified { continue }
             preparing.insert(v.id)
@@ -384,19 +388,24 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
                     self.session?.announceProjects()
                 }
             }
-        }
+        } }
         session?.announceProjects()
     }
 
     func projectInfos() -> [ProjectInfo] {
-        projects.filter { $0.id == sharedProjectID }.map { p in
-            ProjectInfo(id: p.id, name: p.name, client: p.client, kind: p.kind, versions: p.versions.map { VersionInfo(id: $0.id, number: $0.number, date: $0.date, file: hostOffers[$0.id]) })
+        sharedDocuments.map { p in
+            ProjectInfo(id: p.id, name: p.name, client: p.client, kind: p.kind, versions: p.versions.map { VersionInfo(id: $0.id, number: $0.number, date: $0.date, file: hostOffers[$0.id]) },
+                        folderID: p.folderID, folder: folder(p.folderID)?.name)
         }
     }
 
     /// Client : l'hôte propose des projets ; on crée ou met à jour leur copie et on demande les fichiers (en reprenant là où on s'était arrêté).
     func receive(projects infos: [ProjectInfo]) {
         for info in infos {
+            if let id = info.folderID, let name = info.folder {
+                if let i = store.folders.firstIndex(where: { $0.id == id }) { store.folders[i].name = name; store.folders[i].client = info.client }
+                else { store.folders.append(Folder(id: id, name: name, client: info.client)) }
+            }
             var versions: [ProjectVersion] = []
             for v in info.versions {
                 var local = ProjectVersion(id: v.id, number: v.number, path: "", proxyPath: nil, date: v.date)
@@ -412,11 +421,11 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
             }
             if let i = store.projects.firstIndex(where: { $0.id == info.id }) {
                 var p = store.projects[i]
-                p.name = info.name; p.client = info.client; p.kind = info.kind
+                p.name = info.name; p.client = info.client; p.kind = info.kind; p.folderID = info.folderID
                 for v in versions { if let j = p.versions.firstIndex(where: { $0.id == v.id }) { var m = p.versions[j]; m.proxyPath = v.proxyPath ?? m.proxyPath; p.versions[j] = m } else { p.versions.append(v) } }
                 store.projects[i] = p
             } else {
-                store.projects.append(Project(id: info.id, name: info.name, client: info.client, kind: info.kind, versions: versions, created: Date()))
+                store.projects.append(Project(id: info.id, name: info.name, client: info.client, kind: info.kind, versions: versions, created: Date(), folderID: info.folderID))
             }
         }
         // les projets provisoires créés d'après les seuls retours sont remplacés par les vrais
@@ -464,7 +473,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     func stopSession(quitting: Bool = false) {
         mappings?.close(wait: quitting); mappings = nil; discovering = false; remote = .localOnly
         web?.stop(); web = nil
-        session?.stop(); session = nil; sharedProjectID = nil
+        session?.stop(); session = nil; sharedProjectID = nil; sharedFolderID = nil
         sessionState = .idle; peer = nil; invitation = nil; requested.removeAll()
     }
 
@@ -473,7 +482,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
 
     func broadcastCursor() {
         guard let s = session, case .connected = sessionState else { return }
-        if s.role == .host, project?.id != sharedProjectID { return }
+        if s.role == .host, project.map({ isShared($0.id) }) != true { return }
         s.send(cursor: Cursor(versionID: version?.id, time: player.time, playing: player.playing, page: page))
     }
 }

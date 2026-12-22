@@ -13,6 +13,21 @@ enum MediaKind: String, Codable {
 enum AnnotationKind: String, Codable { case pin, zone }
 enum ReviewStatus: String, Codable { case open, resolved }
 
+/// Où en est un document (sa version) : déduit des décisions et des retours, jamais saisi à part.
+enum ReviewState: String, Codable, CaseIterable {
+    case toReview, reviewed, approved, rejected
+    /// Un état ajouté par une version plus récente ne bloque pas la session.
+    init(from decoder: Decoder) throws { self = ReviewState(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .reviewed }
+}
+
+/// Un projet : plusieurs documents à faire valider ensemble, rangés sous un client.
+struct Folder: Codable, Identifiable, Hashable {
+    var id: UUID
+    var name: String
+    var client: String
+    var archived: Bool?
+}
+
 struct Author: Codable, Hashable {
     var id: String
     var name: String
@@ -36,6 +51,8 @@ struct Project: Codable, Identifiable, Hashable {
     var kind: MediaKind
     var versions: [ProjectVersion]
     var created: Date
+    var folderID: UUID?       // projet qui contient ce document (nil : hors projet)
+    var archived: Bool?
     var currentVersion: ProjectVersion? { versions.max(by: { $0.number < $1.number }) }
 }
 
@@ -63,6 +80,7 @@ struct ChatMessage: Codable, Identifiable, Hashable {
     var deleted: Bool
     var lamport: Int
     var created: Date
+    var verdict: ReviewState?  // message qui décide de l'état de la version (les versions 1.7 le lisent comme un message ordinaire)
 }
 
 enum OpKind: String, Codable { case annotation, message }

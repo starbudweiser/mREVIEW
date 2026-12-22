@@ -36,106 +36,6 @@ struct MainView: View {
     }
 }
 
-// MARK: Panneau latéral
-
-struct ProjectPanel: View {
-    @ObservedObject var model: AppModel
-    var grouped: [(String, [Project])] {
-        let list = model.projects.filter { model.search.isEmpty || $0.name.localizedCaseInsensitiveContains(model.search) || $0.client.localizedCaseInsensitiveContains(model.search) }
-        return Dictionary(grouping: list, by: { $0.client }).map { ($0.key, $0.value) }.sorted { $0.0 < $1.0 }
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            // nom de l'appli : centré dans la largeur du panneau, sur l'axe des boutons de la fenêtre (centre à 23 px du haut du panneau)
-            brandText("mREVIEW").font(.system(size: 14, weight: .bold)).lineLimit(1)
-                .frame(maxWidth: .infinity).frame(height: M.topRow - 10).offset(y: -6)
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.text2)
-                TextField(L.t("projects.search"), text: $model.search).textFieldStyle(.plain).font(.system(size: 13))
-            }
-            .padding(.horizontal, 12).frame(height: 32).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.fill)).padding(.bottom, 4)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 3) {
-                    if model.projects.isEmpty {
-                        Text(L.t("projects.empty")).font(.system(size: 12)).foregroundStyle(Theme.text2).padding(12)
-                    }
-                    ForEach(grouped, id: \.0) { client, projects in
-                        // en-tête de groupe : le client ; « Sans client » seulement s'il y a aussi des clients
-                        let title = client.isEmpty ? (grouped.count > 1 ? L.t("projects.noClient") : L.t("projects.title")) : client
-                        HStack(spacing: 6) {
-                            Image(systemName: client.isEmpty ? "tray" : "person.crop.square").font(.system(size: 10, weight: .semibold))
-                            Text(title.uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(0.4).lineLimit(1)
-                        }.foregroundStyle(Theme.text3).padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 2)
-                        ForEach(projects) { p in
-                            ProjectRow(model: model, project: p)
-                            // les versions sont rangées sous leur projet, jamais à part
-                            if p.id == model.selectedProjectID {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    ForEach(p.versions.sorted { $0.number > $1.number }) { v in
-                                        let open = model.store.annotations(for: v.id).filter { $0.status == .open }.count
-                                        HStack(spacing: 8) {
-                                            Text("V\(v.number)").font(.system(size: 12, weight: .semibold).monospacedDigit())
-                                            Text(v.date.formatted(Date.RelativeFormatStyle(presentation: .named, locale: L.locale))).font(.system(size: 11.5)).foregroundStyle(Theme.text2).lineLimit(1)
-                                            Spacer()
-                                            if open > 0 { Text("\(open)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.orange) }
-                                        }
-                                        .padding(.horizontal, 10).frame(height: 28)
-                                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill((model.version?.id == v.id) ? Theme.fill2 : .clear))
-                                        .contentShape(Rectangle()).onTapGesture { model.selectedVersionID = v.id }
-                                        .contextMenu { Button(L.t("version.delete"), role: .destructive) { if confirmDelete(L.t("version.delete.confirm", "V\(v.number)")) { model.deleteVersion(project: p.id, version: v.id) } } }
-                                    }
-                                }
-                                .padding(.leading, 22).overlay(alignment: .leading) { Rectangle().fill(Theme.sep).frame(width: 1).padding(.leading, 12).padding(.vertical, 2) }
-                                .padding(.bottom, 4)
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(minLength: 0)
-            HStack(spacing: 8) {
-                Button { model.chooseFile() } label: { Label(L.t("projects.new"), systemImage: "plus").labelStyle(.titleAndIcon).frame(maxWidth: .infinity) }
-                    .buttonStyle(PillButtonStyle(action: true))
-                Button { model.showSettings = true; AppDelegate.shared?.openSettings() } label: { Image(systemName: "slider.horizontal.3") }
-                    .buttonStyle(PillButtonStyle(round: true))
-            }.padding(.top, 6)
-        }
-        .padding(10).frame(width: M.panel).surface(radius: M.panelRadius)
-    }
-}
-
-struct ProjectRow: View {
-    @ObservedObject var model: AppModel
-    var project: Project
-    var body: some View {
-        let open = project.versions.flatMap { model.store.annotations(for: $0.id) }.filter { $0.status == .open }.count
-        HStack(spacing: 10) {
-            KindTile(kind: project.kind)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(project.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                Text(project.versions.count > 1 ? L.t("versions.count", project.versions.count) : "V\(project.versions.first?.number ?? 1)").font(.system(size: 11)).foregroundStyle(Theme.text2)
-            }
-            Spacer()
-            if open > 0 { Text("\(open)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 6).frame(minWidth: 20, minHeight: 18).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.red)) }
-        }
-        .padding(.horizontal, 10).frame(height: 44)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(project.id == model.selectedProjectID ? Theme.fill2 : .clear))
-        .contentShape(Rectangle())
-        .onTapGesture { model.selectedProjectID = project.id; model.selectedVersionID = project.currentVersion?.id }
-        .contextMenu {
-            Button(L.t("project.rename")) { if let n = askText(L.t("project.rename"), project.name) { model.updateProject(project.id, name: n) } }
-            Menu(L.t("project.client")) {
-                Button(L.t("projects.noClient")) { model.updateProject(project.id, client: "") }
-                ForEach(model.clients, id: \.self) { c in Button(c + (c == project.client ? "  ✓" : "")) { model.updateProject(project.id, client: c) } }
-                Divider()
-                Button(L.t("project.newClient")) { if let n = askText(L.t("project.newClient"), project.client) { model.updateProject(project.id, client: n) } }
-            }
-            Divider()
-            Button(L.t("project.delete"), role: .destructive) { if confirmDelete(L.t("project.delete.confirm", project.name)) { model.deleteProject(project.id) } }
-        }
-    }
-}
-
 /// Confirmation avant suppression (le fichier d'origine n'est jamais effacé).
 @MainActor func confirmDelete(_ message: String) -> Bool {
     let a = NSAlert(); a.alertStyle = .warning; a.messageText = message; a.informativeText = L.t("project.delete.info")
@@ -170,6 +70,7 @@ struct TopBar: View {
                         Text(p.client.isEmpty ? L.t("kind.\(p.kind.rawValue)") : p.client).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(1)
                     }
                 }.padding(.leading, 8).padding(.trailing, 18).frame(height: M.barHeight).surface(radius: 12)
+                StateMenu(model: model)
             }
             Spacer()
             if let v = model.version, model.session?.role == .client, let f = model.transfers[v.id] {
@@ -586,7 +487,9 @@ struct CommentsPanel: View {
                         ForEach(items) { item in
                             switch item {
                             case .annotation(let n, let a): bubble(author: a.author, text: a.text.isEmpty ? "\(L.t("tool.pin")) \(n)" : a.text, chip: a.time.map(tc) ?? "\(L.t(a.kind == .pin ? "tool.pin" : "tool.zone")) \(n)", annotation: a).id(item.id)
-                            case .message(let m): bubble(author: m.author, text: m.text, chip: nil, annotation: nil, messageID: m.id).id(item.id)
+                            case .message(let m):
+                                if let s = m.verdict { VerdictLine(state: s, name: m.author.id == model.store.author.id ? L.t("you") : m.author.name).id(item.id) }
+                                else { bubble(author: m.author, text: m.text, chip: nil, annotation: nil, messageID: m.id).id(item.id) }
                             }
                         }
                     }.padding(.horizontal, 14).padding(.vertical, 6)
@@ -731,8 +634,8 @@ struct InviteSheet: View {
         ZStack {
             Color.black.opacity(0.34).ignoresSafeArea().onTapGesture { close() }
             VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) { Text(L.t("invite.title")).font(.system(size: 19, weight: .bold)).lineLimit(1).fixedSize(); Spacer(); if let p = model.project { StatusPill(text: p.name, color: Theme.accentText).lineLimit(1) } }
-                Text(L.t("invite.scope")).font(.system(size: 12)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) { Text(L.t("invite.title")).font(.system(size: 19, weight: .bold)).lineLimit(1).fixedSize(); Spacer(); if let p = model.project { StatusPill(text: model.folder(model.sharedFolderID)?.name ?? p.name, color: Theme.accentText).lineLimit(1) } }
+                Text(model.sharedFolderID == nil ? L.t("invite.scope") : L.t("invite.scopeFolder", model.sharedDocuments.count)).font(.system(size: 12)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                 if let inv = model.invitation, let shown = model.inviteLink {
                     HStack(spacing: 10) {
                         Picker("", selection: $model.inviteWeb) { Text(L.t("invite.browser")).tag(true); Text(L.t("invite.app")).tag(false) }
