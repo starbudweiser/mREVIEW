@@ -39,7 +39,7 @@ Essayé pour de bon (16/11/2026) :
 - **After Effects** : la logique du script est essayée avec des objets simulés contre le vrai pont (elle a révélé et fait corriger un défaut d'accents), puis **validé dans After Effects 2027** (aerender, sans fenêtre : 3 marqueurs importés).
 
 Pas essayé :
-- **Premiere Pro** (panneau UXP 2.0, envoi en review et commentaires) : validé dans Premiere Pro 2027. **Final Cut Pro** : non installé, pas de Workflow Extension (import des marqueurs par FCPXML, que Resolve accepte comme timeline mais sans les marqueurs : pour Resolve, utiliser le script).
+- **Premiere Pro** (panneau UXP 2.0, envoi en review et commentaires) : validé dans Premiere Pro 2027. Installation : double-clic sur `mREVIEW-Premiere.ccx`, dans Réglages › Intégrations › Modules d'intégration. **Final Cut Pro** : non installé, pas de Workflow Extension (import des marqueurs par FCPXML, que Resolve accepte comme timeline mais sans les marqueurs : pour Resolve, utiliser le script).
 - **Deux machines** : validé entre le Mac (hôte) et une machine virtuelle macOS Sequoia (UTM, autre système, pile réseau distincte) : connexion, 6 retours reçus, copie du proxy vérifiée par empreinte, annotation renvoyée. Pas encore essayé entre deux Mac physiques ni à travers Internet (procédure : `tests/deux_processus.sh`).
 - Lecture par calques des PSD / AI (aperçu composite) ; PDF dans le client navigateur : lecture page par page avec épingles et zones (pdf.js, Apache 2.0, embarqué).
 - À venir : portage Windows de l'hôte, WebRTC, équipes et historique partagé.

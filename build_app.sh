@@ -37,6 +37,8 @@ for l in Resources/*.lproj; do cp -R "$l" "$APP/Contents/Resources/"; done
 rm -rf "$APP/Contents/Resources/Integrations" "$APP/Contents/Resources/Relay" "$APP/Contents/Resources/Web"
 cp -R web "$APP/Contents/Resources/Web"
 cp -R integrations "$APP/Contents/Resources/Integrations"; cp -R relay "$APP/Contents/Resources/Relay"
+# Panneau Premiere en un fichier : un double-clic l'installe (Creative Cloud).
+(cd integrations/premiere-uxp && zip -qr -X - manifest.json index.html main.js style.css img) > "$APP/Contents/Resources/Integrations/mREVIEW-Premiere.ccx"
 rm -rf build
 
 SIGN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_app.sh"

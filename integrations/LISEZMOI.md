@@ -6,7 +6,7 @@ Les logiciels de montage parlent à mREVIEW par le **pont local** : API JSON `/v
 | --- | --- | --- |
 | DaVinci Resolve | Scripts Python : importer les retours en marqueurs (et renvoyer les « verts »), envoyer la timeline comme nouvelle version | `resolve/` → `…/DaVinci Resolve/Fusion/Scripts/Edit/` |
 | After Effects | Script / panneau ScriptUI : marqueurs de la composition | `after-effects/` → `Scripts/ScriptUI Panels/` |
-| Premiere Pro (25.6 et plus, macOS) | Panneau UXP 2.0 : envoie la séquence active en review, liste les commentaires, place la tête de lecture, répond et marque « résolu ». Essayé dans Premiere Pro 2027 ; repli : import « XML Premiere » | `premiere-uxp/` |
+| Premiere Pro (25.6 et plus, macOS) | Panneau UXP 2.0 : envoie la séquence active en review, liste les commentaires, place la tête de lecture, répond et marque « résolu ». Installation : double-cliquer `mREVIEW-Premiere.ccx` (Réglages › Intégrations › Modules d'intégration › Afficher), puis Fenêtre › Plug-ins UXP › mREVIEW. Essayé dans Premiere Pro 2027 ; repli : import « XML Premiere » | `premiere-uxp/` |
 | Final Cut Pro | Export FCPXML (marqueurs) | Voir `final-cut-pro/` |
 
 Sans module : **Fichier › Exporter les marqueurs** donne EDL (Resolve), FCPXML (Final Cut Pro, Resolve), XML Premiere, script After Effects et CSV.
