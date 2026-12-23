@@ -6,7 +6,7 @@ Les logiciels de montage parlent à mREVIEW par le **pont local** : API JSON `/v
 | --- | --- | --- |
 | DaVinci Resolve | Scripts Python : importer les retours en marqueurs (et renvoyer les « verts »), envoyer la timeline comme nouvelle version | `resolve/` → `…/DaVinci Resolve/Fusion/Scripts/Edit/` |
 | After Effects | Script / panneau ScriptUI : marqueurs de la composition | `after-effects/` → `Scripts/ScriptUI Panels/` |
-| Premiere Pro | Panneau UXP (essayé dans Premiere Pro 2027 : 3 marqueurs importés) ; sinon import « XML Premiere » | `premiere-uxp/` |
+| Premiere Pro (25.6 et plus, macOS) | Panneau UXP 2.0 : envoie la séquence active en review, liste les commentaires, place la tête de lecture, répond et marque « résolu ». Essayé dans Premiere Pro 2027 ; repli : import « XML Premiere » | `premiere-uxp/` |
 | Final Cut Pro | Export FCPXML (marqueurs) | Voir `final-cut-pro/` |
 
 Sans module : **Fichier › Exporter les marqueurs** donne EDL (Resolve), FCPXML (Final Cut Pro, Resolve), XML Premiere, script After Effects et CSV.
@@ -17,7 +17,7 @@ Sans module : **Fichier › Exporter les marqueurs** donne EDL (Resolve), FCPXML
 ## État de validation (16/11/2026)
 - **DaVinci Resolve 21** : essayé pour de bon (import des retours, renvoi d'un statut « résolu », rendu envoyé comme nouvelle version). L'import d'un FCPXML par Resolve crée la timeline sans les marqueurs : pour Resolve, utilisez les scripts.
 - **After Effects** : logique essayée avec des objets simulés contre le vrai pont ; pas essayée dans After Effects.
-- **Premiere Pro** : panneau UXP validé dans Premiere Pro 2027 (lecture du pont, création des marqueurs sur la séquence active) ; permissions réseau « all » (port du pont variable) et accès fichiers pour lire `bridge.json`. **Final Cut Pro** : non installé ; export FCPXML non validé.
+- **Premiere Pro** : le panneau exporte en H.264 (préréglage Match Source de Premiere) dans un dossier « mREVIEW » à côté du projet, que mREVIEW lit sur place. Il retient de quelle séquence vient chaque document et ne déplace pas la tête de lecture d'une autre. Validé dans Premiere Pro 2027 : envoi V1 et V2, saut au timecode, réponse, « résolu ». L'écran « autre séquence » n'est essayé qu'avec un Premiere simulé. **Final Cut Pro** : non installé ; export FCPXML non validé.
 - L'API et les exports sont couverts par `mREVIEW --selftest-bridge` ; la syntaxe des modules par `tests/integrations_test.sh`.
 
 **After Effects** : validé dans After Effects 2027 (aerender seul, sans fenêtre) : 3 marqueurs importés depuis le vrai pont ; le script Startup `zz_silent_job.jsx` n'est qu'un lanceur d'essai, absent de l'installation du produit.

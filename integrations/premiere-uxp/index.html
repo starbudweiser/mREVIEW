@@ -1,3 +1,12 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><style>body{font:13px sans-serif;padding:12px}button{margin:4px 0;width:100%}#log{margin-top:8px;opacity:.8;white-space:pre-wrap}</style></head>
-<body><button id="import">Importer les retours du client</button><button id="resolve">Synchroniser les statuts</button><div id="log"></div><script src="main.js"></script></body></html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head>
+<body>
+  <div id="top" class="pick" hidden><img class="ic" src="img/film.svg"><div id="docName" class="grow"></div><div id="docVer" class="pill"></div><img class="ic" src="img/down.svg"></div>
+  <div id="menu" class="menu" hidden></div>
+  <div id="list" class="list" hidden></div>
+  <div id="empty" class="empty" hidden><img class="big-ic" src="img/up.svg"><div id="emptyTitle" class="title"></div><div id="emptySub" class="sub"></div><div id="emptyBtn" class="btn main" role="button" tabindex="0"></div><div id="emptyLink" class="link" role="button" tabindex="0"></div></div>
+  <div id="msg" class="msg" hidden></div>
+  <div id="send" class="btn main foot" role="button" tabindex="0" hidden><img class="ic" src="img/send.svg"><span id="sendText"></span></div>
+  <div id="wait" class="wait" hidden><div id="waitText"></div><div class="bar"><div id="barIn"></div></div></div>
+  <script src="main.js"></script>
+</body></html>
