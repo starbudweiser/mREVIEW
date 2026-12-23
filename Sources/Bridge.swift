@@ -1,5 +1,5 @@
 // mREVIEW — pont local pour les modules d'intégration (DaVinci Resolve, Premiere Pro, After Effects, Final Cut Pro) et les scripts.
-// API JSON versionnée (/v1) sur 127.0.0.1 uniquement, protégée par un jeton, désactivée par défaut. Aucune en-tête CORS : une page web ne peut pas l'appeler.
+// API JSON versionnée (/v1) sur 127.0.0.1 uniquement, protégée par un jeton, active à chaque lancement (coupable dans les réglages). Aucune en-tête CORS : une page web ne peut pas l'appeler.
 import Foundation
 import Network
 

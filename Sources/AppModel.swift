@@ -35,7 +35,8 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     /// Envois « à l'agent » : chaque clic sur « Envoyer » ajoute une entrée (numéro croissant) que l'agent lit par le pont.
     @Published var submissions: [BridgeSubmission] = []
     lazy var bridge: Bridge = { let b = Bridge(dir: store.dir); b.backend = self; return b }()
-    @Published var bridgeEnabled = UserDefaults.standard.bool(forKey: "bridgeEnabled") { didSet { UserDefaults.standard.set(bridgeEnabled, forKey: "bridgeEnabled"); applyBridge() } }
+    // Actif à chaque lancement ; l'interrupteur des réglages ne le coupe que jusqu'à la fermeture.
+    @Published var bridgeEnabled = true { didSet { applyBridge() } }
     lazy var cache = ClientCache(dir: store.dir)
     private var offers = OfferBox()                       // fichiers proposés par l'hôte (lus depuis le fil de la session)
     private var hostProxies: [UUID: URL] = [:]            // hôte : proxys prêts

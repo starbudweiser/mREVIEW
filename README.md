@@ -26,7 +26,7 @@ To reach a client outside your local network, turn on automatic port opening (UP
 - **Classement et états** : clients, projets de plusieurs documents et archives, repliables ; chaque document est à reviewer, reviewé, validé ou rejeté, décidé par le prestataire ou le client.
 - **Coupures** : journal local chiffré (SQLite, clé dans le Trousseau) ; chacun écrit d'abord chez lui, le client se reconnecte seul, les journaux fusionnent sans perte ni doublon (opérations idempotentes, horloge de Lamport).
 - **Réseau configurable** : réseau local, adresse directe (adresse publique par UPnP puis STUN), relais auto-hébergeable (`relay/`, Docker ou Python : il ne voit que des trames chiffrées), proxy HTTP / SOCKS5, port d'écoute, modes « réseau local seulement » / « relais seulement ».
-- **Intégrations** : pont local `/v1` (désactivé par défaut, jeton, 127.0.0.1) ; modules DaVinci Resolve (Python), After Effects (script ScriptUI), Premiere Pro (panneau UXP) ; export de marqueurs EDL, FCPXML, XML Premiere, script After Effects, CSV (Fichier › Exporter les marqueurs). Voir `integrations/LISEZMOI.md`.
+- **Intégrations** : pont local `/v1` (actif à chaque lancement, jeton, 127.0.0.1) ; modules DaVinci Resolve (Python), After Effects (script ScriptUI), Premiere Pro (panneau UXP) ; export de marqueurs EDL, FCPXML, XML Premiere, script After Effects, CSV (Fichier › Exporter les marqueurs). Voir `integrations/LISEZMOI.md`.
 - **Interface Flat Round Design** (Socle) en clair, sombre ou automatique ; français, anglais, espagnol, italien ; mise à jour automatique.
 
 ## État de validation et limites (1.0)
@@ -39,7 +39,7 @@ Essayé pour de bon (16/11/2026) :
 - **After Effects** : la logique du script est essayée avec des objets simulés contre le vrai pont (elle a révélé et fait corriger un défaut d'accents), puis **validé dans After Effects 2027** (aerender, sans fenêtre : 3 marqueurs importés).
 
 Pas essayé :
-- **Premiere Pro** (panneau UXP 2.0, envoi en review et commentaires) : validé dans Premiere Pro 2027. Installation : double-clic sur `mREVIEW-Premiere.ccx`, dans Réglages › Intégrations › Modules d'intégration. **Final Cut Pro** : non installé, pas de Workflow Extension (import des marqueurs par FCPXML, que Resolve accepte comme timeline mais sans les marqueurs : pour Resolve, utiliser le script).
+- **Premiere Pro** (panneau UXP 2.0, envoi en review et commentaires) : validé dans Premiere Pro 2027. Installation : Réglages › Intégrations › Panneau Premiere Pro › Installer. **Final Cut Pro** : non installé, pas de Workflow Extension (import des marqueurs par FCPXML, que Resolve accepte comme timeline mais sans les marqueurs : pour Resolve, utiliser le script).
 - **Deux machines** : validé entre le Mac (hôte) et une machine virtuelle macOS Sequoia (UTM, autre système, pile réseau distincte) : connexion, 6 retours reçus, copie du proxy vérifiée par empreinte, annotation renvoyée. Pas encore essayé entre deux Mac physiques ni à travers Internet (procédure : `tests/deux_processus.sh`).
 - Lecture par calques des PSD / AI (aperçu composite) ; PDF dans le client navigateur : lecture page par page avec épingles et zones (pdf.js, Apache 2.0, embarqué).
 - À venir : portage Windows de l'hôte, WebRTC, équipes et historique partagé.

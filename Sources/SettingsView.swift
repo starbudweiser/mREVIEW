@@ -9,6 +9,8 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage("authorName") private var authorName = NSFullUserName()
     @AppStorage("autoUpdate") private var autoUpdate = false
+    @State private var premiereStatus: String?
+    @State private var premiereBusy = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,11 +85,27 @@ struct SettingsView: View {
                         Button(L.t("bridge.copy")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(model.bridge.token, forType: .string) }.buttonStyle(PillButtonStyle())
                     }
                 }
+                if PremierePanel.premiereInstalled, PremierePanel.package != nil {
+                    Divider().padding(.leading, 54)
+                    row("film", Color(hex: 0xbf5af2), L.t("premiere.title"), detail: L.t(premiereStatus ?? "premiere.help")) {
+                        Button(L.t("premiere.install")) { installPremiere() }.buttonStyle(PillButtonStyle()).disabled(premiereBusy)
+                    }
+                }
                 Divider().padding(.leading, 54)
                 row("folder", Color(hex: 0x30b0c7), L.t("bridge.modules")) {
                     Button(L.t("bridge.show")) { if let u = Bundle.main.resourceURL { NSWorkspace.shared.activateFileViewerSelecting([u.appendingPathComponent("Integrations")]) } }.buttonStyle(PillButtonStyle())
                 }
             }
+        }
+    }
+
+    /// Le panneau ne sert à rien sans le pont : il est activé avec l'installation.
+    func installPremiere() {
+        premiereBusy = true; premiereStatus = "premiere.busy"
+        model.bridgeEnabled = true
+        PremierePanel.install { result in
+            premiereBusy = false
+            premiereStatus = result == .installed ? "premiere.done" : result == .opened ? "premiere.opened" : "premiere.failed"
         }
     }
 
