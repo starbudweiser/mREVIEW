@@ -15,7 +15,7 @@ body { display:flex; flex-direction:column; padding:10px; background:var(--bg); 
 .menu div:hover, .menu div.on { background:var(--sel); }
 .list { flex:1; overflow-y:auto; min-height:0; }
 .com { border:1px solid var(--sep); border-radius:12px; padding:8px 9px; margin-bottom:5px; cursor:pointer; }
-.com.sel { background:var(--sel); border-color:var(--acc); }
+.com.sel { background:var(--sel); border-color:var(--sel); }
 .com.done .text, .com.done .who { color:var(--t2); }
 .line { display:flex; align-items:center; }
 .tc { background:var(--pbg); color:var(--ptx); border-radius:9px; padding:1px 8px; font-size:11px; font-weight:bold; margin-right:7px; }
@@ -39,4 +39,6 @@ body { display:flex; flex-direction:column; padding:10px; background:var(--bg); 
 .wait { flex:none; background:var(--ctl); border-radius:12px; padding:9px 12px; margin-top:8px; text-align:center; color:var(--t2); }
 .bar { height:6px; border-radius:3px; background:var(--sel); margin-top:6px; overflow:hidden; }
 .bar div { width:35%; height:6px; border-radius:3px; background:var(--acc); }
-.ans sp-textfield { flex:1; min-width:0; margin-right:6px; }
+.ans .btn { height:32px; }
+.field { flex:1; min-width:0; height:32px; margin-right:8px; padding:0 8px; display:flex; align-items:center; overflow:hidden; background-color:var(--bg); border-radius:9px; }
+.field textarea { flex:1; width:100%; min-width:0; height:28px; margin:0; padding:0; border:none; overflow:hidden; background-color:var(--bg); color:var(--t); }

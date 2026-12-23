@@ -152,22 +152,27 @@ function renderNotes() {
     for (const r of n.replies || []) card.appendChild(el("rep", `${r.author} : ${r.text}`));
     card.onclick = () => goTo(n);
     if (n.id === S.selected) {
-      const row = el("ans"), input = document.createElement("sp-textfield");
+      // Zone de texte sans marge ni contour, dans un cadre arrondi : le champ natif de Premiere reste une boîte noire.
+      const row = el("ans"), input = document.createElement("textarea");
       input.setAttribute("placeholder", t("reply"));
       input.value = S.draft;
       input.onclick = (e) => e.stopPropagation();
-      input.addEventListener("focus", () => (S.typing = true));
       input.addEventListener("blur", () => (S.typing = false));
-      input.addEventListener("input", () => { S.typing = true; S.draft = input.value; });
+      let sent = false;
+      input.addEventListener("input", () => { if (sent) return; S.draft = input.value; S.typing = !!input.value; });   // champ vide : la liste peut se redessiner
       input.addEventListener("keydown", async (e) => {
         const text = String(input.value || "").trim();
-        if (e.key !== "Enter" || !text) return;
-        S.typing = false; S.draft = ""; input.value = "";
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (!text) return;
+        sent = true; input.value = ""; input.blur(); S.typing = false; S.draft = "";   // le champ envoyé ne doit plus réécrire le brouillon
         await act(() => call("POST", `/v1/annotations/${n.id}/replies`, { text, author: me() }));
       });
       const b = el("btn" + (done ? "" : " ok"), t(done ? "reopen" : "resolve"));
       b.onclick = (e) => { e.stopPropagation(); act(() => call("POST", `/v1/annotations/${n.id}/status`, { status: done ? "open" : "resolved" })); };
-      row.appendChild(input); row.appendChild(b); card.appendChild(row);
+      const field = el("field"); field.appendChild(input);
+      field.onclick = (e) => e.stopPropagation();
+      row.appendChild(field); row.appendChild(b); card.appendChild(row);
     }
     list.appendChild(card);
   }
