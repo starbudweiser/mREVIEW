@@ -1,8 +1,35 @@
 """Client du pont local mREVIEW (API /v1) pour les scripts DaVinci Resolve. Bibliothèque standard seulement."""
-import json, os, urllib.request, urllib.error
+import json, os, subprocess, urllib.request, urllib.error
 
 SUPPORT = os.path.expanduser("~/Library/Application Support")
 API_VERSION = 1
+
+# Messages dans la langue du Mac (français, anglais, espagnol, italien ; sinon anglais).
+TEXTS = {
+    "fr": {"noBridge": "mREVIEW : pont local introuvable. Ouvrez mREVIEW, puis Réglages › Intégrations › activer le pont local.", "noTimeline": "mREVIEW : ouvrez une timeline.", "noProject": "mREVIEW : aucun projet.",
+           "noRender": "mREVIEW : le rendu n'a pas produit de fichier.", "sent": "mREVIEW : version {0} envoyée au projet « {1} ».", "imported": "mREVIEW : marqueurs ajoutés : {0}, mis à jour : {1}, statuts renvoyés à mREVIEW : {2} (version {3})."},
+    "en": {"noBridge": "mREVIEW: local bridge not found. Open mREVIEW, then Settings › Integrations › turn on the local bridge.", "noTimeline": "mREVIEW: open a timeline.", "noProject": "mREVIEW: no project.",
+           "noRender": "mREVIEW: the render produced no file.", "sent": "mREVIEW: version {0} sent to project “{1}”.", "imported": "mREVIEW: markers added: {0}, updated: {1}, statuses sent back to mREVIEW: {2} (version {3})."},
+    "es": {"noBridge": "mREVIEW: no se encuentra el puente local. Abra mREVIEW y active Ajustes › Integraciones › puente local.", "noTimeline": "mREVIEW: abra una línea de tiempo.", "noProject": "mREVIEW: ningún proyecto.",
+           "noRender": "mREVIEW: el renderizado no ha producido ningún archivo.", "sent": "mREVIEW: versión {0} enviada al proyecto «{1}».", "imported": "mREVIEW: marcadores añadidos: {0}, actualizados: {1}, estados devueltos a mREVIEW: {2} (versión {3})."},
+    "it": {"noBridge": "mREVIEW: ponte locale non trovato. Apri mREVIEW, poi Impostazioni › Integrazioni › attiva il ponte locale.", "noTimeline": "mREVIEW: apri una timeline.", "noProject": "mREVIEW: nessun progetto.",
+           "noRender": "mREVIEW: il rendering non ha prodotto alcun file.", "sent": "mREVIEW: versione {0} inviata al progetto «{1}».", "imported": "mREVIEW: marcatori aggiunti: {0}, aggiornati: {1}, stati rinviati a mREVIEW: {2} (versione {3})."},
+}
+
+
+def _language():
+    try:
+        out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True, timeout=5).stdout
+        for code in out.replace('"', " ").replace(",", " ").split():
+            if code[:2] in TEXTS:
+                return code[:2]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "en"
+
+
+def text(key, *values):
+    return TEXTS[_language()][key].format(*values)
 
 
 def _info():
@@ -15,7 +42,7 @@ def _info():
         if os.path.exists(path):
             with open(path) as f:
                 return json.load(f)
-    raise RuntimeError("mREVIEW : pont local introuvable. Ouvrez mREVIEW, puis Réglages › Intégrations › activer le pont local.")
+    raise RuntimeError(text("noBridge"))
 
 
 def request(method, path, body=None):

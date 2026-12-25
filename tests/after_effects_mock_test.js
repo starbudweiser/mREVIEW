@@ -27,5 +27,5 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "  OK  " : "  ÉCHEC  ") + 
 ok(evalCode.includes("markerProperty.setValueAtTime"), "le script récupère les marqueurs du pont (version retrouvée par l'analyse de la réponse)");
 ok(markers.length === 3 && markers[0].t === 2 && markers[1].t === 5.5 && markers[2].t === 9, "3 marqueurs aux bons instants (2 s, 5,5 s, 9 s)");
 ok(markers[2].comment.startsWith("✓") && markers[0].comment.startsWith("●"), "résolu / ouvert distingués");
-ok(alerts.some((a) => a.includes("3 marqueur")), "message final : " + alerts[alerts.length - 1]);
+ok(alerts.some((a) => /(^|\D)3$/.test(a)), "message final : " + alerts[alerts.length - 1]);
 console.log(bad === 0 ? "TOUT PASSE" : `${bad} ÉCHEC(S)`); process.exit(bad === 0 ? 0 : 1);

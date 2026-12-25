@@ -140,7 +140,7 @@ struct SettingsView: View {
             }
             group(L.t("cache.title")) {
                 row("internaldrive", Color(hex: 0x30b0c7), L.t("cache.limit"), detail: L.t("cache.limit.help")) {
-                    Picker("", selection: Binding(get: { model.cacheLimitGB }, set: { model.cacheLimitGB = $0 })) { ForEach([1, 2, 5, 10, 20], id: \.self) { Text("\($0) Go").tag($0) } }.labelsHidden().frame(width: 100)
+                    Picker("", selection: Binding(get: { model.cacheLimitGB }, set: { model.cacheLimitGB = $0 })) { ForEach([1, 2, 5, 10, 20], id: \.self) { Text(L.t("unit.gb", $0)).tag($0) } }.labelsHidden().frame(width: 100)
                 }
                 Divider().padding(.leading, 54)
                 row("trash", Color(hex: 0xff453a), L.t("cache.clear.title")) { Button(L.t("cache.clear")) { model.clearLocalCopy() }.buttonStyle(PillButtonStyle()) }

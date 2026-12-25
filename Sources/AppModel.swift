@@ -131,7 +131,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     func bridgeSubmissions(since: Int) -> [BridgeSubmission] { submissions.filter { $0.seq > since } }
     func bridgeReply(annotationID: UUID, text: String, author: String?) -> Bool {
         guard let a = store.annotations[annotationID] else { return false }
-        let name = (author?.isEmpty == false ? author! : "Agent IA")
+        let name = (author?.isEmpty == false ? author! : L.t("agent.name"))
         store.addMessage(versionID: a.versionID, annotationID: a.id, text: text, as: Author(id: "agent:" + name, name: name, colorIndex: 5))
         return true
     }

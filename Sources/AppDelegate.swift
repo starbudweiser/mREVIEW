@@ -157,7 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appItem = NSMenuItem(); appItem.submenu = app; main.addItem(appItem)
 
         let file = NSMenu(title: L.t("menu.file"))
-        file.addItem(item(L.t("projects.new"), #selector(newProject), "n"))
+        file.addItem(item(L.t("document.add"), #selector(newProject), "n"))
         file.addItem(item(L.t("session.invite"), #selector(invite), "i"))
         file.addItem(item(L.t("session.join"), #selector(joinSession), "j"))
         let exportItem = NSMenuItem(title: L.t("menu.exportMarkers"), action: nil, keyEquivalent: ""); let exportMenu = NSMenu()
@@ -183,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let pair = sender.representedObject as? [String], let v = AppModel.shared.version else { return }
         let fps = AppModel.shared.frameRate()
         guard let (content, _) = AppModel.shared.bridgeExport(versionID: v.id, format: pair[0], fps: fps) else { return }
-        let panel = NSSavePanel(); panel.nameFieldStringValue = "\(AppModel.shared.project?.name ?? "mREVIEW")-V\(v.number)-marqueurs.\(pair[1])"
+        let panel = NSSavePanel(); panel.nameFieldStringValue = "\(AppModel.shared.project?.name ?? "mREVIEW")-V\(v.number)-\(L.t("export.suffix")).\(pair[1])"
         if panel.runModal() == .OK, let u = panel.url { try? content.write(to: u, atomically: true, encoding: .utf8) }
     }
 

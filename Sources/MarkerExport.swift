@@ -12,11 +12,12 @@ struct MarkerRow {
 
 enum MarkerExport {
     static func rows(store: ReviewStore, versionID: UUID) -> [MarkerRow] {
-        let all = store.annotations(for: versionID)
-        return all.enumerated().map { i, a in
+        // mêmes numéros que dans l'appli et chez le client (rang de création), lignes dans l'ordre du temps
+        let numbers = store.numbers(for: versionID)
+        return store.annotations(for: versionID).map { a in
             let replies = store.messages(for: versionID).filter { $0.annotationID == a.id }.map { "[\($0.author.name)] \($0.text)" }
             let text = ([a.text.isEmpty ? "—" : a.text] + replies).joined(separator: " | ")
-            return MarkerRow(number: i + 1, time: a.time ?? 0, text: text, author: a.author.name, status: a.status)
+            return MarkerRow(number: numbers[a.id] ?? 0, time: a.time ?? 0, text: text, author: a.author.name, status: a.status)
         }
     }
 
@@ -70,8 +71,8 @@ enum MarkerExport {
         (function () {
           var rows = [\n  \(data)\n];
           var comp = app.project.activeItem;
-          if (!(comp instanceof CompItem)) { alert("mREVIEW : ouvrez une composition."); return; }
-          app.beginUndoGroup("mREVIEW : marqueurs");
+          if (!(comp instanceof CompItem)) { alert(\(jsString(L.t("ae.noComp")))); return; }
+          app.beginUndoGroup(\(jsString(L.t("ae.undo"))));
           for (var i = 0; i < rows.length; i++) {
             var r = rows[i];
             var m = new MarkerValue((r.s ? "✓ " : "● ") + "#" + r.n + " " + r.a + " — " + r.x);
@@ -79,7 +80,7 @@ enum MarkerExport {
             comp.markerProperty.setValueAtTime(r.t, m);
           }
           app.endUndoGroup();
-          alert("mREVIEW : " + rows.length + " marqueur(s) ajouté(s).");
+          alert(\(jsString(L.t("ae.done"))) + rows.length);
         })();
 
         """

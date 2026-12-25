@@ -291,6 +291,11 @@ extension SelfTest {
         check(wellFormed(body(export("premiere"))) && body(export("premiere")).contains("<marker>"), "XML Premiere : XML valide avec marqueurs")
         check(body(export("aejsx")).contains("markerProperty.setValueAtTime"), "script After Effects généré")
         check(body(export("csv")).hasPrefix("numero,timecode"), "CSV généré")
+        // une épingle posée après les autres mais plus tôt dans la vidéo garde le même numéro dans l'export que dans l'appli
+        let spot = model.projects.first { $0.kind == .video }!.versions.first!.id
+        let late = model.store.addAnnotation(versionID: spot, x: 0.5, y: 0.5, time: 0.5)
+        let shown = model.store.numbers(for: spot)[late.id]!
+        check(shown > 1 && MarkerExport.rows(store: model.store, versionID: spot).first?.number == shown, "export : mêmes numéros d'épingle que dans l'appli")
         model.bridgeEnabled = false
         _ = wait(1) { false }
         check(!FileManager.default.fileExists(atPath: tmp.appendingPathComponent("bridge.json").path), "désactivé : bridge.json disparaît")

@@ -27,9 +27,11 @@ struct MainView: View {
         .frame(minWidth: M.minWidth, minHeight: M.minHeight)
         .alert(model.sessionError ?? "", isPresented: Binding(get: { model.sessionError != nil }, set: { if !$0 { model.sessionError = nil } })) { Button("OK", role: .cancel) {} }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            providers.first?.loadItem(forTypeIdentifier: "public.file-url") { item, _ in
-                guard let d = item as? Data, let u = URL(dataRepresentation: d, relativeTo: nil) else { return }
-                DispatchQueue.main.async { model.addProject(url: u) }
+            for provider in providers {      // plusieurs fichiers glissés : un document chacun
+                provider.loadItem(forTypeIdentifier: "public.file-url") { item, _ in
+                    guard let d = item as? Data, let u = URL(dataRepresentation: d, relativeTo: nil) else { return }
+                    DispatchQueue.main.async { model.addProject(url: u) }
+                }
             }
             return true
         }
@@ -486,7 +488,7 @@ struct CommentsPanel: View {
                     VStack(spacing: 12) {
                         ForEach(items) { item in
                             switch item {
-                            case .annotation(let n, let a): bubble(author: a.author, text: a.text.isEmpty ? "\(L.t("tool.pin")) \(n)" : a.text, chip: a.time.map(tc) ?? "\(L.t(a.kind == .pin ? "tool.pin" : "tool.zone")) \(n)", annotation: a).id(item.id)
+                            case .annotation(let n, let a): bubble(author: a.author, text: a.text.isEmpty ? "\(L.t(a.kind == .pin ? "tool.pin" : "tool.zone")) \(n)" : a.text, chip: a.time.map(tc) ?? "\(L.t(a.kind == .pin ? "tool.pin" : "tool.zone")) \(n)", annotation: a).id(item.id)
                             case .message(let m):
                                 if let s = m.verdict { VerdictLine(state: s, name: m.author.id == model.store.author.id ? L.t("you") : m.author.name).id(item.id) }
                                 else { bubble(author: m.author, text: m.text, chip: nil, annotation: nil, messageID: m.id).id(item.id) }

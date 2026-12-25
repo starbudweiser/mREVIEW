@@ -18,12 +18,12 @@ except NameError:
 project = resolve.GetProjectManager().GetCurrentProject()
 timeline = project.GetCurrentTimeline()
 if timeline is None:
-    raise SystemExit("mREVIEW : ouvrez une timeline.")
+    raise SystemExit(mf.text("noTimeline"))
 fps = float(timeline.GetSetting("timelineFrameRate"))
 start = timeline.GetStartFrame()
 p = mf.find_project(timeline.GetName() or project.GetName())
 if not p:
-    raise SystemExit("mREVIEW : aucun projet.")
+    raise SystemExit(mf.text("noProject"))
 version = max(p["versions"], key=lambda v: v["number"])
 existing = timeline.GetMarkers() or {}
 by_id = {m.get("customData", ""): (frame, m) for frame, m in existing.items() if str(m.get("customData", "")).startswith("mreview:")}
@@ -44,4 +44,4 @@ for a in mf.annotations(version["id"]):
     frame = int(round((a["time"] or 0) * fps))
     if timeline.AddMarker(frame, color, a["author"], note, 1, key):
         added += 1
-print(f"mREVIEW : {added} marqueur(s) ajouté(s), {updated} mis à jour, {synced} statut(s) renvoyé(s) à mREVIEW (version {version['number']}).")
+print(mf.text("imported", added, updated, synced, version["number"]))

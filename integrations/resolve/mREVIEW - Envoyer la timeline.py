@@ -14,10 +14,10 @@ except NameError:
 project = resolve.GetProjectManager().GetCurrentProject()
 timeline = project.GetCurrentTimeline()
 if timeline is None:
-    raise SystemExit("mREVIEW : ouvrez une timeline.")
+    raise SystemExit(mf.text("noTimeline"))
 p = mf.find_project(timeline.GetName() or project.GetName())
 if not p:
-    raise SystemExit("mREVIEW : aucun projet.")
+    raise SystemExit(mf.text("noProject"))
 out = tempfile.mkdtemp(prefix="mreview-")
 name = f'{p["name"]}-V{max(v["number"] for v in p["versions"]) + 1}'
 project.SetCurrentRenderFormatAndCodec("mp4", "H264")
@@ -28,6 +28,6 @@ while project.IsRenderingInProgress():
     time.sleep(1)
 path = os.path.join(out, name + ".mp4")
 if not os.path.exists(path):
-    raise SystemExit("mREVIEW : le rendu n'a pas produit de fichier.")
+    raise SystemExit(mf.text("noRender"))
 v = mf.add_version(p["id"], path)
-print(f'mREVIEW : version {v["number"]} envoyée au projet « {p["name"]} ».')
+print(mf.text("sent", v["number"], p["name"]))
